@@ -2,6 +2,12 @@
 
 轻量多人德州扑克，基于 Express + Socket.IO 实时对战，开箱即用。
 
+## 预览
+
+| 主页 | 游戏中 |
+|:---:|:---:|
+| ![主页](screenshots/homepage.png) | ![游戏中](screenshots/gameplay.png) |
+
 ## 功能
 
 - **房间系统** — 创建 / 加入房间，最多 6 人同桌
