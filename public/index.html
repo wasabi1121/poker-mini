@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hold'em Mini | 在线德州扑克小桌</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-1: #0c1020;
+        --bg-2: #11162a;
+        --ink: #f7f8ff;
+        --card-bg: #1a1f36;
+        --pixel-pink: #ff7ba9;
+        --pixel-yellow: #ffda63;
+        --pixel-teal: #3bd8d8;
+        --pixel-blue: #7aa2ff;
+        --pixel-green: #78e38b;
+        --muted: #9aa5bf;
+        --shadow: 0 6px 0 #05070f;
+        --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.4);
+        --border: #0a0d1a;
+        --grid: rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background:
+          linear-gradient(135deg, var(--bg-2), var(--bg-1)),
+          radial-gradient(900px 900px at 20% 15%, rgba(255, 112, 155, 0.16), transparent 60%),
+          radial-gradient(900px 900px at 80% 5%, rgba(122, 162, 255, 0.16), transparent 60%);
+        min-height: 100vh;
+        letter-spacing: 0.1px;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(var(--grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 22px 22px;
+        opacity: 0.45;
+        z-index: 0;
+      }
+
+      main,
+      header,
+      footer {
+        position: relative;
+        z-index: 1;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 28px;
+        margin: 16px auto 8px;
+        max-width: 1200px;
+        background: var(--card-bg);
+        border: 3px solid #2a3150;
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .brand-title {
+        font-family: "Press Start 2P", cursive;
+        font-size: 16px;
+        letter-spacing: 1px;
+      }
+
+      .brand-sub {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      .panel {
+        background: var(--card-bg);
+        border: 3px solid #2a3150;
+        border-radius: 18px;
+        padding: 20px 22px;
+        box-shadow: var(--shadow);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .title {
+        margin: 0 0 12px;
+        font-family: "Press Start 2P", cursive;
+        letter-spacing: 0.5px;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+
+      .join-grid {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
+
+      .input {
+        width: 100%;
+        background: #0f1324;
+        border: 3px solid #2a3150;
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 12px 12px;
+        font-size: 15px;
+        box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.25);
+      }
+
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: inline-block;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      .btn {
+        border: 3px solid var(--border);
+        background: var(--pixel-yellow);
+        color: #0f0b0f;
+        padding: 12px 18px;
+        border-radius: 14px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+        min-height: 44px;
+        min-width: 110px;
+        box-shadow: var(--shadow);
+      }
+
+      .btn.primary {
+        background: var(--pixel-pink);
+        color: #1a0f1a;
+      }
+
+      .btn.ghost {
+        background: var(--pixel-teal);
+        color: #031414;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .btn:focus-visible {
+        outline: 3px dashed var(--pixel-blue);
+        outline-offset: 2px;
+      }
+
+      .btn:not(:disabled):hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 0 var(--border);
+        filter: saturate(1.05);
+      }
+
+      .table-wrap {
+        background: var(--card-bg);
+        border: 3px solid #2a3150;
+        border-radius: 20px;
+        padding: 22px;
+        box-shadow: var(--shadow-soft);
+      }
+
+      .table {
+        background: repeating-linear-gradient(
+            45deg,
+            rgba(122, 162, 255, 0.22),
+            rgba(122, 162, 255, 0.22) 12px,
+            rgba(59, 216, 216, 0.22) 12px,
+            rgba(59, 216, 216, 0.22) 24px
+          ),
+          #11162a;
+        border-radius: 40px;
+        padding: 22px;
+        border: 3px solid #2a3150;
+        position: relative;
+        min-height: 520px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .board {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        z-index: 3;
+        position: relative;
+      }
+
+      .board-label {
+        display: none;
+      }
+
+      .board-stage {
+        font-size: 10px;
+        color: var(--muted);
+        opacity: 0.8;
+        letter-spacing: 1px;
+      }
+
+      .cards {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .card {
+        width: 68px;
+        height: 96px;
+        border-radius: 8px;
+        background: #0f1324;
+        border: 3px solid #2a3150;
+        box-shadow: 0 6px 0 #05070f, 0 14px 24px rgba(0, 0, 0, 0.35);
+        color: #f7f8ff;
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        animation: rise 0.2s ease;
+      }
+
+      .card.suit-s { color: #f7f8ff; }
+      .card.suit-h { color: #e1506c; }
+      .card.suit-d { color: #5b9df9; }
+      .card.suit-c { color: #4dc76f; }
+
+      .card .rank {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        font-size: 14px;
+        font-family: "Press Start 2P", cursive;
+      }
+
+      .card .suit {
+        font-size: 20px;
+        transform: translateY(2px);
+      }
+
+      .card .suit.large {
+        position: absolute;
+        bottom: 8px;
+        right: 8px;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      .card.back {
+        background: repeating-linear-gradient(
+            45deg,
+            rgba(122, 162, 255, 0.35),
+            rgba(122, 162, 255, 0.35) 10px,
+            rgba(255, 122, 169, 0.35) 10px,
+            rgba(255, 122, 169, 0.35) 20px
+          ),
+          #13192c;
+        color: var(--ink);
+      }
+
+      .card.ghost {
+        background: transparent;
+        border: 3px dashed rgba(31, 36, 48, 0.2);
+        box-shadow: none;
+        color: rgba(31, 36, 48, 0.35);
+      }
+
+      .pot-display {
+        text-align: center;
+        font-family: "Press Start 2P", cursive;
+        font-size: 12px;
+        color: var(--pixel-yellow);
+        background: rgba(15, 19, 36, 0.7);
+        border: 2px solid rgba(42, 49, 80, 0.6);
+        border-radius: 10px;
+        padding: 5px 14px;
+        box-shadow: 0 2px 0 #05070f;
+        letter-spacing: 1px;
+        transition: transform 0.15s ease;
+        z-index: 3;
+        position: relative;
+      }
+
+      .pot-display.pulse {
+        animation: pot-pulse 0.35s ease;
+      }
+
+      @keyframes pot-pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.12); }
+        100% { transform: scale(1); }
+      }
+
+      .seats-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .seat {
+        position: absolute;
+        pointer-events: auto;
+        background: #0f1324;
+        border: 3px solid #2a3150;
+        border-radius: 12px;
+        padding: 8px 10px;
+        display: grid;
+        gap: 3px;
+        width: 136px;
+        box-shadow: 0 4px 0 #05070f;
+        z-index: 2;
+      }
+
+      .seat.active-turn {
+        border-color: var(--pixel-pink);
+        box-shadow: 0 4px 0 #05070f, 0 0 16px rgba(255, 123, 169, 0.4);
+      }
+
+      .seat .cards .card {
+        width: 48px;
+        height: 68px;
+      }
+
+      .seat .cards .card .rank {
+        font-size: 11px;
+        top: 5px;
+        left: 5px;
+      }
+
+      .seat .cards .card .suit {
+        font-size: 16px;
+      }
+
+      .seat .cards .card .suit.large {
+        font-size: 11px;
+        bottom: 5px;
+        right: 5px;
+      }
+
+      .seat .name {
+        font-family: "Press Start 2P", cursive;
+        letter-spacing: 0.5px;
+        font-size: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 80px;
+      }
+
+      .seat-header {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
+      .seat .muted {
+        font-size: 11px;
+      }
+
+      .action-bubble {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+        animation: action-fade 2.5s ease-in-out forwards;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .action-bubble.act-fold { background: rgba(224, 92, 108, 0.15); color: #e05c6c; }
+      .action-bubble.act-check { background: rgba(59, 216, 216, 0.15); color: var(--pixel-teal); }
+      .action-bubble.act-call { background: rgba(122, 162, 255, 0.15); color: var(--pixel-blue); }
+      .action-bubble.act-bet { background: rgba(255, 123, 169, 0.15); color: var(--pixel-pink); }
+      .action-bubble.act-allin { background: rgba(255, 218, 99, 0.15); color: var(--pixel-yellow); }
+
+      @keyframes action-fade {
+        0% { opacity: 0; transform: scale(0.9); }
+        10% { opacity: 1; transform: scale(1); }
+        75% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes rise {
+        from {
+          transform: translateY(6px);
+          opacity: 0.5;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 900px) {
+        header {
+          margin: 0 16px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+        .table {
+          border-radius: 32px;
+          min-height: 460px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .container {
+          padding: 12px 10px 260px;
+        }
+        header {
+          padding: 12px 16px;
+          margin: 8px 10px 4px;
+        }
+        .brand-title {
+          font-size: 13px;
+        }
+        .brand-sub {
+          font-size: 10px;
+        }
+        .table-wrap {
+          padding: 10px;
+        }
+        .table {
+          padding: 14px;
+          border-radius: 24px;
+          min-height: 400px;
+          gap: 4px;
+        }
+        .card {
+          width: 52px;
+          height: 76px;
+        }
+        .card .rank {
+          font-size: 11px;
+          top: 5px;
+          left: 5px;
+        }
+        .card .suit {
+          font-size: 16px;
+        }
+        .card .suit.large {
+          font-size: 11px;
+          bottom: 5px;
+          right: 5px;
+        }
+        .seat {
+          min-width: 0;
+          width: 110px;
+          padding: 6px 8px;
+        }
+        .seat .name {
+          font-size: 9px;
+          max-width: 60px;
+        }
+        .seat .cards .card {
+          width: 38px;
+          height: 54px;
+        }
+        .seat .cards .card .rank {
+          font-size: 9px;
+          top: 3px;
+          left: 3px;
+        }
+        .seat .cards .card .suit {
+          font-size: 13px;
+        }
+        .seat .cards .card .suit.large {
+          font-size: 9px;
+          bottom: 3px;
+          right: 3px;
+        }
+        .btn {
+          min-width: 0;
+          padding: 10px 8px;
+          border-radius: 12px;
+          font-size: 13px;
+          box-shadow: 0 4px 0 #05070f;
+        }
+      }
+
+      @media (min-width: 601px) {
+        .container {
+          padding-bottom: 240px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      /* === 通用组件 === */
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .badge {
+        font-family: "Press Start 2P", cursive;
+        font-size: 11px;
+        background: rgba(122, 162, 255, 0.15);
+        border: 2px solid #2a3150;
+        border-radius: 10px;
+        padding: 6px 14px;
+        color: var(--pixel-blue);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      .tag {
+        display: inline-block;
+        background: var(--pixel-blue);
+        color: #0a0d1a;
+        font-size: 9px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 6px;
+        letter-spacing: 0.5px;
+        line-height: 1.4;
+        vertical-align: middle;
+      }
+
+      .pill {
+        display: inline-block;
+        background: var(--pixel-yellow);
+        color: #0f0b0f;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 2px solid rgba(0, 0, 0, 0.15);
+      }
+
+      /* === 房间列表 === */
+      .room-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .room-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #0f1324;
+        border: 2px solid #2a3150;
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+
+      .room-item .room-code {
+        font-family: "Press Start 2P", cursive;
+        font-size: 12px;
+        color: var(--pixel-teal);
+        min-width: 80px;
+      }
+
+      .room-item .room-players {
+        font-size: 13px;
+        color: var(--muted);
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .room-item .btn {
+        min-width: 70px;
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      /* === 牌型参考表 === */
+      .hand-ranks {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .hand-rank-item {
+        display: grid;
+        grid-template-columns: 28px auto 1fr;
+        align-items: center;
+        gap: 10px;
+        background: #0f1324;
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+
+      .hand-rank-item .rank-num {
+        font-family: "Press Start 2P", cursive;
+        font-size: 10px;
+        color: var(--pixel-pink);
+        text-align: center;
+      }
+
+      .hand-rank-item .rank-name {
+        font-family: "Press Start 2P", cursive;
+        font-size: 10px;
+        color: var(--pixel-yellow);
+        white-space: nowrap;
+      }
+
+      .rank-cards {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+      }
+
+      .mini-card {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 38px;
+        border-radius: 4px;
+        background: #161b30;
+        border: 1.5px solid #2a3150;
+        font-weight: 800;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+      .mini-card .mc-rank {
+        font-size: 10px;
+        font-family: "Press Start 2P", cursive;
+      }
+
+      .mini-card .mc-suit {
+        font-size: 10px;
+        margin-top: 1px;
+      }
+
+      .mini-card.mc-s { color: #f7f8ff; }
+      .mini-card.mc-h { color: #e1506c; }
+      .mini-card.mc-d { color: #5b9df9; }
+      .mini-card.mc-c { color: #4dc76f; }
+
+      @media (max-width: 600px) {
+        .hand-rank-item {
+          grid-template-columns: 22px auto 1fr;
+          gap: 6px;
+          padding: 6px 8px;
+        }
+        .hand-rank-item .rank-num,
+        .hand-rank-item .rank-name {
+          font-size: 8px;
+        }
+        .mini-card {
+          width: 22px;
+          height: 30px;
+          border-radius: 3px;
+        }
+        .mini-card .mc-rank {
+          font-size: 7px;
+        }
+        .mini-card .mc-suit {
+          font-size: 8px;
+        }
+        .rank-cards {
+          gap: 3px;
+        }
+        .room-item {
+          gap: 8px;
+          padding: 8px 10px;
+        }
+        .room-item .room-code {
+          font-size: 10px;
+          min-width: 60px;
+        }
+      }
+
+      /* === 底部固定操作栏 === */
+      .controls {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        background: var(--card-bg);
+        border-top: 3px solid #2a3150;
+        padding: 0;
+        flex-direction: column;
+      }
+
+      .controls-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        font-size: 13px;
+        color: var(--muted);
+        background: #0f1324;
+        border-bottom: 2px solid #1a1f36;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .controls-status .winners {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .controls-waiting {
+        display: flex;
+        gap: 10px;
+        padding: 12px 14px;
+        justify-content: center;
+      }
+
+      .controls-waiting .btn {
+        flex: 1;
+        max-width: 200px;
+        min-width: 0;
+      }
+
+      .controls-game {
+        display: flex;
+        gap: 0;
+      }
+
+      .controls-left {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-right: 2px solid #2a3150;
+        min-width: 0;
+        flex: 2;
+      }
+
+      .controls-left .btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 48px;
+        font-size: 14px;
+        padding: 8px 6px;
+      }
+
+      .controls-right {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        flex: 3;
+        min-width: 0;
+      }
+
+      .controls-right .bet-presets {
+        display: flex;
+        gap: 6px;
+      }
+
+      .controls-right .bet-presets .btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        font-size: 13px;
+        padding: 6px 4px;
+      }
+
+      .controls-right .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .controls-right .slider-row input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--pixel-pink);
+        height: 28px;
+      }
+
+      .controls-right .slider-row .raise-val {
+        font-family: "Press Start 2P", cursive;
+        font-size: 12px;
+        min-width: 40px;
+        text-align: right;
+        color: var(--pixel-yellow);
+      }
+
+      .controls-right .bet-confirm {
+        display: flex;
+        gap: 6px;
+      }
+
+      .controls-right .bet-confirm .btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 48px;
+        font-size: 14px;
+        padding: 8px 6px;
+      }
+
+      /* === 游戏内全屏固定视图 === */
+      body.in-game {
+        overflow: hidden;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      body.in-game header {
+        margin: 0;
+        border-radius: 0;
+        border: none;
+        border-bottom: 2px solid #2a3150;
+        max-width: none;
+        padding: 8px 20px;
+        box-shadow: none;
+        flex-shrink: 0;
+      }
+
+      body.in-game .container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        max-width: none;
+        padding: 0;
+        overflow: hidden;
+        min-height: 0;
+      }
+
+      body.in-game .table-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        padding: 6px;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      body.in-game .table {
+        flex: 1;
+        min-height: 0;
+        border-radius: 18px;
+        overflow: hidden;
+      }
+
+      body.in-game .controls {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        right: auto;
+        flex-shrink: 0;
+      }
+
+      @media (max-width: 600px) {
+        body.in-game header {
+          padding: 6px 12px;
+        }
+        body.in-game .brand-sub {
+          display: none;
+        }
+        body.in-game .table-wrap {
+          padding: 4px;
+        }
+        body.in-game .table {
+          border-radius: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brand-title">Hold'em Mini</div>
+        <div class="brand-sub">简洁多人德扑 · 标准规则 · 开箱即用</div>
+      </div>
+      <div class="badge" id="roomBadge">未加入</div>
+    </header>
+
+    <main class="container">
+      <section class="panel" id="joinPanel">
+        <h2 class="title">创建 / 加入牌桌</h2>
+        <div class="grid join-grid">
+          <div>
+            <div class="label">昵称</div>
+            <input class="input" id="nameInput" placeholder="例如：RiverRunner" maxlength="16" />
+          </div>
+          <div>
+            <div class="label">房间代码（字母数字）</div>
+            <input class="input" id="codeInput" placeholder="例如：CLUB88" maxlength="10" />
+          </div>
+          <div>
+            <div class="label">带入筹码</div>
+            <input class="input" id="buyInInput" type="number" min="100" max="100000" step="100" value="2000" placeholder="100 ~ 100000" />
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap">
+            <button class="btn primary" id="createBtn" type="button">创建房间</button>
+            <button class="btn ghost" id="joinBtn" type="button">加入房间</button>
+            <div class="muted">创建：输入房间码新建牌桌；加入：输入已有房间码入座（最多 6 人）。</div>
+          </div>
+          <div class="muted" id="joinError" style="color: var(--pixel-pink); min-height: 20px"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="roomListPanel" style="margin-top: 20px">
+        <h2 class="title">当前牌桌</h2>
+        <div id="roomList" class="room-list">
+          <div class="muted">暂无活跃房间</div>
+        </div>
+      </section>
+
+      <section class="panel" id="handRankPanel" style="margin-top: 20px">
+        <h2 class="title">牌型排名</h2>
+        <div class="hand-ranks">
+          <div class="hand-rank-item"><span class="rank-num">1</span><span class="rank-name">皇家同花顺</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></span><span class="mini-card mc-s"><span class="mc-rank">K</span><span class="mc-suit">♠</span></span><span class="mini-card mc-s"><span class="mc-rank">Q</span><span class="mc-suit">♠</span></span><span class="mini-card mc-s"><span class="mc-rank">J</span><span class="mc-suit">♠</span></span><span class="mini-card mc-s"><span class="mc-rank">10</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">2</span><span class="rank-name">同花顺</span><div class="rank-cards"><span class="mini-card mc-h"><span class="mc-rank">9</span><span class="mc-suit">♥</span></span><span class="mini-card mc-h"><span class="mc-rank">8</span><span class="mc-suit">♥</span></span><span class="mini-card mc-h"><span class="mc-rank">7</span><span class="mc-suit">♥</span></span><span class="mini-card mc-h"><span class="mc-rank">6</span><span class="mc-suit">♥</span></span><span class="mini-card mc-h"><span class="mc-rank">5</span><span class="mc-suit">♥</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">3</span><span class="rank-name">四条</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">K</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">K</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">K</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">K</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">2</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">4</span><span class="rank-name">葫芦</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">Q</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">Q</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">Q</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">7</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">7</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">5</span><span class="rank-name">同花</span><div class="rank-cards"><span class="mini-card mc-d"><span class="mc-rank">A</span><span class="mc-suit">♦</span></span><span class="mini-card mc-d"><span class="mc-rank">J</span><span class="mc-suit">♦</span></span><span class="mini-card mc-d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></span><span class="mini-card mc-d"><span class="mc-rank">5</span><span class="mc-suit">♦</span></span><span class="mini-card mc-d"><span class="mc-rank">3</span><span class="mc-suit">♦</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">6</span><span class="rank-name">顺子</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">10</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">9</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">7</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">6</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">7</span><span class="rank-name">三条</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">8</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">8</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">K</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">3</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">8</span><span class="rank-name">两对</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">J</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">J</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">5</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">5</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">9</span><span class="rank-name">一对</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">9</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">9</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">A</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">K</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">7</span><span class="mc-suit">♠</span></span></div></div>
+          <div class="hand-rank-item"><span class="rank-num">10</span><span class="rank-name">高牌</span><div class="rank-cards"><span class="mini-card mc-s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></span><span class="mini-card mc-h"><span class="mc-rank">J</span><span class="mc-suit">♥</span></span><span class="mini-card mc-d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></span><span class="mini-card mc-c"><span class="mc-rank">5</span><span class="mc-suit">♣</span></span><span class="mini-card mc-s"><span class="mc-rank">3</span><span class="mc-suit">♠</span></span></div></div>
+        </div>
+      </section>
+
+      <section class="table-wrap" id="tableSection" style="display: none">
+        <div class="table">
+          <div class="pot-display" id="potDisplay">底池 0</div>
+          <div class="board">
+            <div class="board-label">公共牌</div>
+            <div class="cards" id="board"></div>
+            <div class="board-stage" id="stageLabel">等待开局</div>
+          </div>
+
+          <div class="seats-grid" id="seats"></div>
+        </div>
+      </section>
+
+      <section class="controls" id="controlPanel" style="display:none">
+        <!-- 状态栏 -->
+        <div class="controls-status">
+          <span id="status">未连接</span>
+          <div class="winners" id="winnerList"></div>
+        </div>
+
+        <!-- waiting 阶段：准备 + 退出 -->
+        <div class="controls-waiting" id="waitingRow">
+          <button class="btn ghost" type="button" id="readyBtn">准备</button>
+          <button class="btn" type="button" id="leaveBtn" style="background:#9aa5bf">退出房间</button>
+        </div>
+
+        <!-- 游戏中：左右分区 -->
+        <div class="controls-game" id="gameRow">
+          <!-- 左侧：基础操作 -->
+          <div class="controls-left">
+            <button class="btn" type="button" id="foldBtn" style="background:#e05c6c;color:#fff">弃牌</button>
+            <button class="btn ghost" type="button" id="checkBtn">过牌</button>
+            <button class="btn ghost" type="button" id="callBtn">跟注</button>
+          </div>
+
+          <!-- 右侧：加注操作 -->
+          <div class="controls-right">
+            <div class="bet-presets">
+              <button class="btn primary" type="button" id="halfPotBtn">半池</button>
+              <button class="btn primary" type="button" id="fullPotBtn">全池</button>
+              <button class="btn primary" type="button" id="allInBtn">全下</button>
+            </div>
+            <div class="slider-row">
+              <input id="raiseSlider" type="range" min="2" max="2000" step="1" value="4" aria-label="下注金额" />
+              <span class="raise-val" id="raiseDisplay">4</span>
+            </div>
+            <div class="bet-confirm">
+              <button class="btn primary" type="button" id="raiseBtn">下注</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const boardEl = document.getElementById("board");
+      const seatsEl = document.getElementById("seats");
+      const statusEl = document.getElementById("status");
+      const winnerEl = document.getElementById("winnerList");
+      const roomBadge = document.getElementById("roomBadge");
+      const stageLabel = document.getElementById("stageLabel");
+      const joinPanel = document.getElementById("joinPanel");
+      const tableSection = document.getElementById("tableSection");
+      const controlPanel = document.getElementById("controlPanel");
+      const raiseSlider = document.getElementById("raiseSlider");
+      const raiseDisplay = document.getElementById("raiseDisplay");
+      const potDisplay = document.getElementById("potDisplay");
+      const roomListPanel = document.getElementById("roomListPanel");
+      const roomListEl = document.getElementById("roomList");
+      const handRankPanel = document.getElementById("handRankPanel");
+
+      let socket;
+      let state = null;
+      let selfSeat = null;
+      let roomCode = null;
+      let prevPot = 0;
+      const prevActions = new Map();
+
+      function connect() {
+        socket = io();
+        socket.on("state", (payload) => {
+          state = payload;
+          render();
+        });
+        socket.on("rooms-list", (list) => {
+          renderRoomList(list);
+        });
+      }
+
+      connect();
+
+      function renderRoomList(list) {
+        if (!roomListEl) return;
+        roomListEl.innerHTML = "";
+        if (!list || list.length === 0) {
+          roomListEl.innerHTML = '<div class="muted">暂无活跃房间</div>';
+          return;
+        }
+        list.forEach((r) => {
+          const item = document.createElement("div");
+          item.className = "room-item";
+
+          const code = document.createElement("div");
+          code.className = "room-code";
+          code.textContent = r.code;
+
+          const players = document.createElement("div");
+          players.className = "room-players";
+          players.textContent = `${r.names.join("、")}`;
+
+          const countTag = document.createElement("div");
+          countTag.className = "tag";
+          countTag.textContent = `${r.playerCount}/${r.maxSeats}`;
+
+          const phaseTag = document.createElement("div");
+          phaseTag.className = "tag";
+          if (r.phase === "waiting") {
+            phaseTag.textContent = "等待中";
+            phaseTag.style.background = "var(--pixel-green)";
+          } else {
+            phaseTag.textContent = "游戏中";
+            phaseTag.style.background = "var(--pixel-pink)";
+          }
+
+          const isFull = r.playerCount >= r.maxSeats;
+          const joinBtn = document.createElement("button");
+          joinBtn.className = "btn ghost";
+          joinBtn.type = "button";
+          joinBtn.textContent = isFull ? "已满" : "加入";
+          joinBtn.disabled = isFull;
+          joinBtn.addEventListener("click", () => {
+            document.getElementById("codeInput").value = r.code;
+            enterRoom("join");
+          });
+
+          item.appendChild(code);
+          item.appendChild(players);
+          item.appendChild(countTag);
+          item.appendChild(phaseTag);
+          item.appendChild(joinBtn);
+          roomListEl.appendChild(item);
+        });
+      }
+
+      function enterRoom(eventName) {
+        const name = document.getElementById("nameInput").value.trim() || "玩家";
+        const code = document.getElementById("codeInput").value.trim();
+        const buyIn = Math.max(100, Math.min(100000, Number(document.getElementById("buyInInput").value) || 2000));
+        const joinError = document.getElementById("joinError");
+        joinError.textContent = "";
+        if (!code) {
+          joinError.textContent = "请输入房间代码";
+          return;
+        }
+        socket.emit(eventName, { roomCode: code, name, buyIn }, (res) => {
+          if (res?.error) {
+            joinError.textContent = res.error;
+            return;
+          }
+          selfSeat = res.seat;
+          roomCode = res.code;
+          roomBadge.textContent = `房间 ${roomCode}`;
+          joinPanel.style.display = "none";
+          roomListPanel.style.display = "none";
+          handRankPanel.style.display = "none";
+          tableSection.style.display = "flex";
+          controlPanel.style.display = "flex";
+          document.body.classList.add("in-game");
+        });
+      }
+
+      document.getElementById("createBtn").addEventListener("click", () => enterRoom("create"));
+      document.getElementById("joinBtn").addEventListener("click", () => enterRoom("join"));
+      document.getElementById("nameInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") enterRoom("join");
+      });
+      document.getElementById("codeInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") enterRoom("join");
+      });
+
+      document.getElementById("readyBtn").addEventListener("click", () => {
+        socket.emit("ready", { code: roomCode });
+      });
+
+      document.getElementById("foldBtn").addEventListener("click", () => {
+        sendAction({ type: "fold" });
+      });
+      document.getElementById("checkBtn").addEventListener("click", () => {
+        sendAction({ type: "check" });
+      });
+      document.getElementById("callBtn").addEventListener("click", () => {
+        sendAction({ type: "call" });
+      });
+      document.getElementById("raiseBtn").addEventListener("click", () => {
+        const to = Number(raiseSlider.value || 0);
+        const type = state?.currentBet > 0 ? "raise" : "bet";
+        sendAction({ type, to });
+      });
+
+      raiseSlider.addEventListener("input", () => {
+        raiseDisplay.textContent = raiseSlider.value;
+      });
+
+      document.getElementById("halfPotBtn").addEventListener("click", () => {
+        if (!state) return;
+        const me = state.players[selfSeat] || {};
+        const pot = state.pot;
+        const halfPot = Math.max(Math.floor(pot / 2), Number(raiseSlider.min));
+        const to = Math.min(halfPot, me.chips + (me.bet || 0));
+        raiseSlider.value = to;
+        raiseDisplay.textContent = to;
+        const type = state.currentBet > 0 ? "raise" : "bet";
+        sendAction({ type, to });
+      });
+
+      document.getElementById("fullPotBtn").addEventListener("click", () => {
+        if (!state) return;
+        const me = state.players[selfSeat] || {};
+        const pot = state.pot;
+        const fullPot = Math.max(pot, Number(raiseSlider.min));
+        const to = Math.min(fullPot, me.chips + (me.bet || 0));
+        raiseSlider.value = to;
+        raiseDisplay.textContent = to;
+        const type = state.currentBet > 0 ? "raise" : "bet";
+        sendAction({ type, to });
+      });
+
+      document.getElementById("allInBtn").addEventListener("click", () => {
+        if (!state) return;
+        const me = state.players[selfSeat] || {};
+        const to = me.chips + (me.bet || 0);
+        const type = state.currentBet > 0 ? "raise" : "bet";
+        sendAction({ type, to });
+      });
+
+      document.getElementById("leaveBtn").addEventListener("click", () => {
+        if (!roomCode) return;
+        socket.emit("leave", { code: roomCode });
+        state = null;
+        selfSeat = null;
+        roomCode = null;
+        prevPot = 0;
+        prevActions.clear();
+        document.body.classList.remove("in-game");
+        roomBadge.textContent = "未加入";
+        joinPanel.style.display = "block";
+        roomListPanel.style.display = "";
+        handRankPanel.style.display = "";
+        tableSection.style.display = "none";
+        controlPanel.style.display = "none";
+        statusEl.textContent = "未连接";
+        winnerEl.innerHTML = "";
+        boardEl.innerHTML = "";
+        seatsEl.innerHTML = "";
+      });
+
+      function sendAction(action) {
+        if (!state) return;
+        socket.emit("action", { code: roomCode, action });
+      }
+
+      function render() {
+        if (!state) return;
+        const { board, phase, players, pot, currentBet, minRaise, message, turn, winners } = state;
+
+        renderBoard(board, phase);
+        renderSeats(players, turn);
+
+        // 底池显示
+        potDisplay.textContent = `底池 ${pot}`;
+        if (pot !== prevPot) {
+          potDisplay.classList.remove("pulse");
+          void potDisplay.offsetWidth;
+          potDisplay.classList.add("pulse");
+          prevPot = pot;
+        }
+
+        stageLabel.textContent =
+          phase === "waiting"
+            ? "等待开局"
+            : phase === "preflop"
+              ? "底牌阶段"
+              : phase === "flop"
+                ? "翻牌"
+                : phase === "turn"
+                  ? "转牌"
+                  : phase === "river"
+                    ? "河牌"
+                    : "摊牌";
+
+        statusEl.textContent = `当前注 ${currentBet} ｜ ${message}`;
+        winnerEl.innerHTML = "";
+        if (winners && winners.length) {
+          winners.forEach((w) => {
+            const pill = document.createElement("div");
+            pill.className = "pill";
+            pill.textContent = `${w.name} · ${w.handName}`;
+            winnerEl.appendChild(pill);
+          });
+        }
+
+        const me = players[selfSeat] || {};
+        const isWaiting = phase === "waiting";
+        const isShowdown = phase === "showdown";
+        const isMyTurn = turn === selfSeat;
+        const canAct = !isWaiting && !isShowdown && isMyTurn;
+
+        // 切换 waiting / game 行的显示
+        const waitingRow = document.getElementById("waitingRow");
+        const gameRow = document.getElementById("gameRow");
+        waitingRow.style.display = isWaiting ? "flex" : "none";
+        gameRow.style.display = isWaiting ? "none" : "flex";
+
+        // 左侧按钮状态
+        const callNeed = Math.max(0, (currentBet || 0) - (me.bet || 0));
+        const checkBtn = document.getElementById("checkBtn");
+        const callBtn = document.getElementById("callBtn");
+
+        // 过牌/跟注合并显示逻辑
+        if (callNeed > 0) {
+          checkBtn.style.display = "none";
+          callBtn.style.display = "";
+          callBtn.textContent = `跟注 ${callNeed}`;
+          callBtn.disabled = !canAct;
+        } else {
+          checkBtn.style.display = "";
+          callBtn.style.display = "none";
+          checkBtn.textContent = "过牌";
+          checkBtn.disabled = !canAct;
+        }
+
+        document.getElementById("foldBtn").disabled = !canAct;
+
+        // 右侧加注按钮状态
+        const canBet = canAct && me.chips > 0;
+        document.getElementById("raiseBtn").disabled = !canBet;
+        document.getElementById("halfPotBtn").disabled = !canBet;
+        document.getElementById("fullPotBtn").disabled = !canBet;
+        document.getElementById("allInBtn").disabled = !canBet;
+
+        // 准备按钮
+        const readyBtn = document.getElementById("readyBtn");
+        readyBtn.disabled = !isWaiting;
+        readyBtn.textContent = me.ready ? "取消准备" : "准备";
+        readyBtn.style.background = me.ready ? "var(--pixel-green)" : "";
+
+        // 滑块
+        const minBet = Math.max(minRaise + currentBet, currentBet + minRaise, 2);
+        const maxBet = me.chips + (me.bet || 0);
+        raiseSlider.min = minBet;
+        raiseSlider.max = Math.max(maxBet, minBet);
+        if (Number(raiseSlider.value) < minBet) raiseSlider.value = minBet;
+        if (Number(raiseSlider.value) > maxBet) raiseSlider.value = maxBet;
+        raiseDisplay.textContent = raiseSlider.value;
+        raiseSlider.disabled = !canBet;
+      }
+
+      function renderBoard(board, phase) {
+        boardEl.innerHTML = "";
+        const suits = { S: "♠", H: "♥", D: "♦", C: "♣" };
+        if (!board || board.length === 0) {
+          for (let i = 0; i < 5; i += 1) boardEl.appendChild(createGhostCard());
+          return;
+        }
+        board.forEach((card) => {
+          boardEl.appendChild(createCard(card, suits));
+        });
+        const hidden = 5 - board.length;
+        for (let i = 0; i < hidden; i += 1) boardEl.appendChild(createBackCard());
+      }
+
+      // 座位位置表：按人数预定义，relPos 0 = 自己（底部中间）
+      // 参照 PokerStars 布局：座位贴近牌桌边缘，中央留给公共牌
+      const SEAT_LAYOUTS = {
+        1: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+        ],
+        2: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+          { top: "1%", left: "50%", tx: "-50%" },
+        ],
+        3: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+          { top: "1%", left: "20%", tx: "-50%" },
+          { top: "1%", left: "80%", tx: "-50%" },
+        ],
+        4: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+          { top: "36%", left: "1%", tx: "0" },
+          { top: "1%", left: "50%", tx: "-50%" },
+          { top: "36%", right: "1%", tx: "0" },
+        ],
+        5: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+          { bottom: "26%", left: "1%", tx: "0" },
+          { top: "1%", left: "24%", tx: "-50%" },
+          { top: "1%", left: "76%", tx: "-50%" },
+          { bottom: "26%", right: "1%", tx: "0" },
+        ],
+        6: [
+          { bottom: "1%", left: "50%", tx: "-50%" },
+          { bottom: "26%", left: "1%", tx: "0" },
+          { top: "1%", left: "16%", tx: "-50%" },
+          { top: "1%", left: "50%", tx: "-50%" },
+          { top: "1%", left: "84%", tx: "-50%" },
+          { bottom: "26%", right: "1%", tx: "0" },
+        ],
+      };
+
+      function renderSeats(players, turn) {
+        seatsEl.innerHTML = "";
+        const suits = { S: "♠", H: "♥", D: "♦", C: "♣" };
+        const total = players.length;
+        const layout = SEAT_LAYOUTS[total] || SEAT_LAYOUTS[6];
+
+        players.forEach((p, idx) => {
+          const relPos = (idx - selfSeat + total) % total;
+          const pos = layout[relPos] || layout[0];
+
+          const seat = document.createElement("div");
+          seat.className = "seat";
+          if (turn === idx) seat.classList.add("active-turn");
+
+          // 绝对定位
+          if (pos.top) seat.style.top = pos.top;
+          if (pos.bottom) seat.style.bottom = pos.bottom;
+          if (pos.left) seat.style.left = pos.left;
+          if (pos.right) seat.style.right = pos.right;
+          seat.style.transform = `translateX(${pos.tx})`;
+
+          const header = document.createElement("div");
+          header.className = "seat-header";
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = p.name;
+          header.appendChild(name);
+
+          if (idx === state.dealerIndex) {
+            const tag = document.createElement("div");
+            tag.className = "tag";
+            tag.textContent = "D";
+            header.appendChild(tag);
+          }
+          if (turn === idx) {
+            const tag = document.createElement("div");
+            tag.className = "tag";
+            tag.textContent = "行动";
+            header.appendChild(tag);
+          }
+          if (p.folded) {
+            const tag = document.createElement("div");
+            tag.className = "tag";
+            tag.textContent = "弃牌";
+            header.appendChild(tag);
+          }
+          if (state.phase === "waiting" && p.ready) {
+            const tag = document.createElement("div");
+            tag.className = "tag";
+            tag.style.background = "var(--pixel-green)";
+            tag.textContent = "已准备";
+            header.appendChild(tag);
+          }
+          seat.appendChild(header);
+
+          const chips = document.createElement("div");
+          chips.className = "muted";
+          chips.textContent = `${p.chips} ｜ ${p.bet}`;
+          seat.appendChild(chips);
+
+          const cardsRow = document.createElement("div");
+          cardsRow.className = "cards";
+          (p.hand || []).forEach((card) => {
+            if (card.back) {
+              cardsRow.appendChild(createBackCard());
+            } else {
+              cardsRow.appendChild(createCard(card, suits));
+            }
+          });
+          seat.appendChild(cardsRow);
+
+          // 行动提示（内嵌标签）
+          if (p.lastAction && prevActions.get(idx) !== p.lastAction) {
+            prevActions.set(idx, p.lastAction);
+            const bubble = document.createElement("div");
+            let actClass = "act-bet";
+            if (p.lastAction.startsWith("弃牌")) actClass = "act-fold";
+            else if (p.lastAction.startsWith("过牌")) actClass = "act-check";
+            else if (p.lastAction.startsWith("跟注")) actClass = "act-call";
+            else if (p.lastAction.startsWith("全下")) actClass = "act-allin";
+            bubble.className = `action-bubble ${actClass}`;
+            bubble.textContent = p.lastAction;
+            bubble.addEventListener("animationend", () => bubble.remove());
+            seat.appendChild(bubble);
+          }
+
+          if (!p.lastAction) {
+            prevActions.delete(idx);
+          }
+
+          seatsEl.appendChild(seat);
+        });
+      }
+
+      function createCard(card, suits) {
+        const div = document.createElement("div");
+        div.className = `card suit-${card.suit.toLowerCase()}`;
+        const rank = document.createElement("div");
+        rank.className = "rank";
+        rank.textContent = card.rank;
+        const suit = document.createElement("div");
+        suit.className = "suit";
+        suit.textContent = suits[card.suit];
+        const suitLarge = document.createElement("div");
+        suitLarge.className = "suit large";
+        suitLarge.textContent = suits[card.suit];
+        div.appendChild(rank);
+        div.appendChild(suit);
+        div.appendChild(suitLarge);
+        return div;
+      }
+
+      function createBackCard() {
+        const div = document.createElement("div");
+        div.className = "card back";
+        return div;
+      }
+
+      function createGhostCard() {
+        const div = document.createElement("div");
+        div.className = "card ghost";
+        return div;
+      }
+    </script>
+  </body>
+</html>
