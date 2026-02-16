@@ -912,16 +912,23 @@
 
       @media (max-width: 600px) {
         body.in-game header {
-          padding: 6px 12px;
+          padding: 6px 10px;
         }
         body.in-game .brand-sub {
           display: none;
         }
         body.in-game .table-wrap {
-          padding: 4px;
+          padding: 0;
         }
         body.in-game .table {
-          border-radius: 14px;
+          border-radius: 0;
+          width: 100%;
+          padding: 10px 2px 8px;
+          border-left: none;
+          border-right: none;
+        }
+        body.in-game .seats-grid {
+          inset: 0;
         }
       }
     </style>

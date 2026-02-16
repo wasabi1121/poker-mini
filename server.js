@@ -76,6 +76,7 @@ function addPlayer(room, socket, name, buyIn) {
     offline: false,
     ready: false,
     lastAction: "",
+    committed: 0,
   };
   room.players.push(player);
   room.message = `${player.name} 加入了牌桌`;
@@ -84,12 +85,59 @@ function addPlayer(room, socket, name, buyIn) {
 
 function removePlayer(room, socketId) {
   const idx = room.players.findIndex((p) => p.id === socketId);
-  if (idx >= 0) {
-    room.players.splice(idx, 1);
-    room.message = "有玩家离开，等待新一局。";
-    if (room.players.length < 2) {
-      room.phase = "waiting";
+  if (idx < 0) return;
+
+  const leaving = room.players[idx];
+  if (room.phase !== "waiting" && room.phase !== "showdown") {
+    // 对局中离开：保留本手贡献参与边池计算，但立即按弃牌处理。
+    if (leaving.bet > 0) {
+      room.pot += leaving.bet;
+      leaving.bet = 0;
     }
+    leaving.folded = true;
+    leaving.ready = false;
+    leaving.offline = true;
+    leaving.lastAction = "离桌";
+    room.pending = room.pending.filter((i) => i !== idx);
+    if (room.turn === idx) {
+      room.turn = room.pending[0] ?? null;
+    }
+    room.message = `${leaving.name} 离桌，本局按弃牌处理`;
+
+    const alive = room.players.filter((p) => !p.folded && (p.chips > 0 || p.bet > 0 || p.committed > 0));
+    if (alive.length <= 1) {
+      room.phase = "showdown";
+      resetBets(room);
+      const winner = alive[0];
+      if (winner) {
+        winner.chips += room.pot;
+        room.winners = [{ name: winner.name, handName: "对手离桌" }];
+      }
+      room.message = `${winner?.name ?? "无人"} 获得底池`;
+      room.turn = null;
+      room.pending = [];
+      scheduleNextHand(room);
+    }
+    return;
+  }
+
+  room.pending = room.pending
+    .filter((i) => i !== idx)
+    .map((i) => (i > idx ? i - 1 : i));
+  if (room.turn === idx) {
+    room.turn = room.pending[0] ?? null;
+  } else if (room.turn != null && room.turn > idx) {
+    room.turn -= 1;
+  }
+
+  room.players.splice(idx, 1);
+  room.message = "有玩家离开，等待新一局。";
+  if (room.players.length < 2) {
+    room.phase = "waiting";
+    room.pending = [];
+    room.turn = null;
+    room.currentBet = 0;
+    room.minRaise = BIG_BLIND;
   }
 }
 
@@ -148,6 +196,7 @@ function startHand(room) {
     p.allIn = false;
     p.bet = 0;
     p.lastAction = "";
+    p.committed = 0;
   });
 
   // 盲注
@@ -171,6 +220,7 @@ function postBlind(room, idx, amount) {
   const blind = Math.min(p.chips, amount);
   p.chips -= blind;
   p.bet += blind;
+  p.committed += blind;
   if (p.chips === 0) p.allIn = true;
 }
 
@@ -243,35 +293,94 @@ function nextStreet(room) {
 function showdown(room) {
   room.phase = "showdown";
   resetBets(room);
-  const alive = activePlayers(room).filter((p) => !p.folded);
+  const alive = room.players.filter((p) => !p.folded && p.hand.length === 2);
   if (alive.length === 0) return;
-  const evaluated = alive.map((p) => ({ player: p, hand: bestHand([...p.hand, ...room.board]) }));
-
-  let best = evaluated[0].hand;
-  let winners = [evaluated[0]];
-  for (let i = 1; i < evaluated.length; i += 1) {
-    const comp = compareHands(evaluated[i].hand, best);
-    if (comp > 0) {
-      best = evaluated[i].hand;
-      winners = [evaluated[i]];
-    } else if (comp === 0) {
-      winners.push(evaluated[i]);
-    }
-  }
-
-  const pot = room.pot;
-  const share = Math.floor(pot / winners.length);
-  winners.forEach(({ player }) => {
-    player.chips += share;
+  const handByPlayer = new Map();
+  alive.forEach((p) => {
+    handByPlayer.set(p, bestHand([...p.hand, ...room.board]));
   });
-  room.winners = winners.map((w) => ({
-    name: w.player.name,
-    handName: w.hand.name,
-  }));
-  room.pot = pot % winners.length; // 剩余筹码留在桌面
-  room.message = `比牌结束：${room.winners.map((w) => `${w.name}（${w.handName}）`).join("，")}`;
+
+  const sidePots = buildSidePots(room.players);
+  const winnings = new Map();
+  let leftover = 0;
+
+  sidePots.forEach((pot) => {
+    let best = null;
+    let potWinners = [];
+
+    pot.eligible.forEach((p) => {
+      const hand = handByPlayer.get(p);
+      if (!hand) return;
+      if (!best) {
+        best = hand;
+        potWinners = [p];
+        return;
+      }
+      const comp = compareHands(hand, best);
+      if (comp > 0) {
+        best = hand;
+        potWinners = [p];
+      } else if (comp === 0) {
+        potWinners.push(p);
+      }
+    });
+
+    if (potWinners.length === 0) {
+      leftover += pot.amount;
+      return;
+    }
+
+    const share = Math.floor(pot.amount / potWinners.length);
+    const rem = pot.amount % potWinners.length;
+    potWinners.forEach((player) => {
+      winnings.set(player, (winnings.get(player) || 0) + share);
+    });
+    leftover += rem;
+  });
+
+  room.winners = [];
+  winnings.forEach((amount, player) => {
+    if (amount <= 0) return;
+    player.chips += amount;
+    room.winners.push({
+      name: player.name,
+      handName: handByPlayer.get(player)?.name || "高牌",
+      win: amount,
+    });
+  });
+
+  room.winners.sort((a, b) => b.win - a.win || a.name.localeCompare(b.name, "zh-CN"));
+  room.pot = leftover;
+  room.message = room.winners.length
+    ? `比牌结束：${room.winners.map((w) => `${w.name}+${w.win}（${w.handName}）`).join("，")}`
+    : "比牌结束：无人获胜";
   room.turn = null;
   scheduleNextHand(room);
+}
+
+function buildSidePots(players) {
+  const entries = players
+    .map((p) => ({ player: p, amount: p.committed || 0 }))
+    .filter((e) => e.amount > 0);
+  if (entries.length === 0) return [];
+
+  const levels = Array.from(new Set(entries.map((e) => e.amount))).sort((a, b) => a - b);
+  const pots = [];
+  let prev = 0;
+
+  levels.forEach((level) => {
+    const contenders = entries.filter((e) => e.amount >= level).map((e) => e.player);
+    const amount = (level - prev) * contenders.length;
+    if (amount > 0) {
+      const eligible = contenders.filter((p) => !p.folded);
+      if (eligible.length > 0) {
+        pots.push({ amount, eligible });
+      }
+    }
+    prev = level;
+  });
+
+  return pots;
 }
 
 function handleAction(room, playerId, action) {
@@ -310,6 +419,7 @@ function handleAction(room, playerId, action) {
     const pay = Math.min(callAmount, player.chips);
     player.chips -= pay;
     player.bet += pay;
+    player.committed += pay;
     if (player.chips === 0) player.allIn = true;
     player.lastAction = `跟注 ${pay}`;
     room.message = `${player.name} 跟注 ${pay}`;
@@ -322,6 +432,7 @@ function handleAction(room, playerId, action) {
     const pay = Math.min(need, player.chips);
     player.chips -= pay;
     player.bet += pay;
+    player.committed += pay;
     room.minRaise = target - room.currentBet;
     room.currentBet = player.bet;
     if (player.chips === 0) player.allIn = true;
@@ -550,7 +661,21 @@ function scheduleNextHand(room) {
   if (roomTimers.has(room.code)) clearTimeout(roomTimers.get(room.code));
   const timer = setTimeout(() => {
     roomTimers.delete(room.code);
+    room.players = room.players.filter((p) => !p.offline);
+    if (room.players.length === 0) {
+      room.phase = "waiting";
+      room.turn = null;
+      room.pending = [];
+      room.currentBet = 0;
+      room.minRaise = BIG_BLIND;
+      room.board = [];
+      room.winners = [];
+      room.message = "等待玩家加入";
+      broadcastRoomList();
+      return;
+    }
     room.phase = "waiting";
+    room.dealerIndex = room.dealerIndex % room.players.length;
     room.dealerIndex = (room.dealerIndex + 1) % room.players.length;
     room.players.forEach((p) => {
       p.ready = false;
@@ -558,6 +683,8 @@ function scheduleNextHand(room) {
       p.bet = 0;
       p.folded = false;
       p.allIn = false;
+      p.offline = false;
+      p.committed = 0;
     });
     room.board = [];
     room.winners = [];
